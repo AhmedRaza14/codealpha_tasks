@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Music Player</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="main">
+    <div id="cd"></div>
+    <h3 id="title">Loading...</h3>
+    <div id="artist">Artist</div>
+    
+    <input type="range" id="progress" value="0">
+    
+    <div id="song-time">
+        <span id="current">0:00</span>
+        <span id="duration">0:00</span>
+    </div>
+    
+    <div class="volume-container">
+        <input type="range" id="volume" min="0" max="1" step="0.01" value="0.7">
+        <div id="volume-icons">
+            <i class="fas fa-volume-mute" id="muteIcon"></i>
+            <i class="fas fa-volume-up" id="volumeIcon"></i>
+        </div>
+    </div>
+    
+    <div class="controls">
+        <i class="fas fa-random" id="shuffle"></i>
+        <i class="fas fa-step-backward" id="prev"></i>
+        <i class="fas fa-play" id="play"></i>
+        <i class="fas fa-step-forward" id="next"></i>
+        <i class="fas fa-redo-alt" id="loop"></i>
+    </div>
+    
+    <div class="playlist">
+        <h4><i class="fas fa-list"></i> Playlist</h4>
+        <div class="playlist-items" id="playlistContainer"></div>
+    </div>
+</div>
+
+<audio id="audio"></audio>
+
+<script>
+const songs = [
+    { name: "Summer Vibes", artist: "SoundHelix", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" },
+    { name: "Chill Waves", artist: "SoundHelix", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" },
+    { name: "Morning Light", artist: "SoundHelix", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3" },
+    { name: "Evening Sky", artist: "SoundHelix", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3" },
+    { name: "Dream Journey", artist: "SoundHelix", src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3" }
+];
+
+let currentSongIndex = 0;
+let isShuffle = false;
+let isLoop = false;
+let isPlaying = false;
+let previousVolume = 0.7;
+
+const audio = document.getElementById("audio");
+const playBtn = document.getElementById("play");
+const titleEl = document.getElementById("title");
+const artistEl = document.getElementById("artist");
+const progressBar = document.getElementById("progress");
+const currentTimeEl = document.getElementById("current");
+const durationEl = document.getElementById("duration");
+const volumeSlider = document.getElementById("volume");
+const volumeIcon = document.getElementById("volumeIcon");
+const muteIcon = document.getElementById("muteIcon");
+const shuffleBtn = document.getElementById("shuffle");
+const loopBtn = document.getElementById("loop");
+const prevBtn = document.getElementById("prev");
+const nextBtn = document.getElementById("next");
+const cdImg = document.getElementById("cd");
+const playlistContainer = document.getElementById("playlistContainer");
+
+function loadSong(index) {
+    const song = songs[index];
+    titleEl.textContent = song.name;
+    artistEl.textContent = song.artist;
+    audio.src = song.src;
+    
+    document.querySelectorAll(".playlist-item").forEach((item, i) => {
+        if (i === index) {
+            item.classList.add("active-song");
+        } else {
+            item.classList.remove("active-song");
+        }
+    });
+}
+
+function displayPlaylist() {
+    playlistContainer.innerHTML = "";
+    songs.forEach((song, index) => {
+        const songItem = document.createElement("div");
+        songItem.className = "playlist-item";
+        if (index === currentSongIndex) {
+            songItem.classList.add("active-song");
+        }
+        songItem.innerHTML = `
+            <div>
+                <div class="song-name">${song.name}</div>
+                <div class="song-artist">${song.artist}</div>
+            </div>
+            <i class="fas fa-music"></i>
+        `;
+        songItem.addEventListener("click", () => {
+            currentSongIndex = index;
+            loadSong(currentSongIndex);
+            if (isPlaying) {
+                audio.play();
+            }
+        });
+        playlistContainer.appendChild(songItem);
+    });
+}
+
+function playSong() {
+    audio.play();
+    isPlaying = true;
+    playBtn.classList.remove("fa-play");
+    playBtn.classList.add("fa-pause");
+    cdImg.style.animationPlayState = "running";
+}
+
+function pauseSong() {
+    audio.pause();
+    isPlaying = false;
+    playBtn.classList.remove("fa-pause");
+    playBtn.classList.add("fa-play");
+    cdImg.style.animationPlayState = "paused";
+}
+
+function togglePlay() {
+    if (isPlaying) {
+        pauseSong();
+    } else {
+        playSong();
+    }
+}
+
+function nextSong() {
+    if (isShuffle) {
+        let newIndex;
+        do {
+            newIndex = Math.floor(Math.random() * songs.length);
+        } while (newIndex === currentSongIndex && songs.length > 1);
+        currentSongIndex = newIndex;
+    } else {
+        currentSongIndex = (currentSongIndex + 1) % songs.length;
+    }
+    loadSong(currentSongIndex);
+    if (isPlaying) {
+        playSong();
+    }
+}
+
+function prevSong() {
+    if (audio.currentTime > 3) {
+        audio.currentTime = 0;
+    } else {
+        currentSongIndex = (currentSongIndex - 1 + songs.length) % songs.length;
+        loadSong(currentSongIndex);
+        if (isPlaying) {
+            playSong();
+        }
+    }
+}
+
+function toggleShuffle() {
+    isShuffle = !isShuffle;
+    if (isShuffle) {
+        isLoop = false;
+        loopBtn.classList.remove("active");
+        shuffleBtn.classList.add("active");
+    } else {
+        shuffleBtn.classList.remove("active");
+    }
+}
+
+function toggleLoop() {
+    isLoop = !isLoop;
+    if (isLoop) {
+        isShuffle = false;
+        shuffleBtn.classList.remove("active");
+        loopBtn.classList.add("active");
+    } else {
+        loopBtn.classList.remove("active");
+    }
+}
+
+function updateProgress() {
+    if (audio.duration) {
+        const percent = (audio.currentTime / audio.duration) * 100;
+        progressBar.value = percent;
+        
+        let currentMin = Math.floor(audio.currentTime / 60);
+        let currentSec = Math.floor(audio.currentTime % 60);
+        if (currentSec < 10) currentSec = "0" + currentSec;
+        currentTimeEl.textContent = currentMin + ":" + currentSec;
+        
+        let durationMin = Math.floor(audio.duration / 60);
+        let durationSec = Math.floor(audio.duration % 60);
+        if (durationSec < 10) durationSec = "0" + durationSec;
+        durationEl.textContent = durationMin + ":" + durationSec;
+    }
+}
+
+function setProgress(e) {
+    const percent = e.target.value;
+    audio.currentTime = (percent / 100) * audio.duration;
+}
+
+function updateVolume() {
+    audio.volume = volumeSlider.value;
+    previousVolume = volumeSlider.value;
+    
+    if (audio.volume == 0) {
+        volumeIcon.style.opacity = "0.5";
+        muteIcon.style.opacity = "1";
+    } else {
+        volumeIcon.style.opacity = "1";
+        muteIcon.style.opacity = "0.5";
+    }
+}
+
+function muteSong() {
+    if (audio.volume > 0) {
+        previousVolume = audio.volume;
+        audio.volume = 0;
+        volumeSlider.value = 0;
+        volumeIcon.style.opacity = "0.5";
+        muteIcon.style.opacity = "1";
+    } else {
+        audio.volume = previousVolume;
+        volumeSlider.value = previousVolume;
+        volumeIcon.style.opacity = "1";
+        muteIcon.style.opacity = "0.5";
+    }
+}
+
+function fullVolume() {
+    audio.volume = 1.0;
+    volumeSlider.value = 1.0;
+    previousVolume = 1.0;
+    volumeIcon.style.opacity = "1";
+    muteIcon.style.opacity = "0.5";
+}
+
+function handleSongEnd() {
+    if (isLoop) {
+        audio.currentTime = 0;
+        playSong();
+    } else {
+        nextSong();
+    }
+}
+
+playBtn.addEventListener("click", togglePlay);
+prevBtn.addEventListener("click", prevSong);
+nextBtn.addEventListener("click", nextSong);
+shuffleBtn.addEventListener("click", toggleShuffle);
+loopBtn.addEventListener("click", toggleLoop);
+progressBar.addEventListener("input", setProgress);
+volumeSlider.addEventListener("input", updateVolume);
+muteIcon.addEventListener("click", muteSong);
+volumeIcon.addEventListener("click", fullVolume);
+audio.addEventListener("timeupdate", updateProgress);
+audio.addEventListener("ended", handleSongEnd);
+audio.addEventListener("loadedmetadata", updateProgress);
+
+loadSong(0);
+displayPlaylist();
+audio.volume = 0.7;
+volumeSlider.value = 0.7;
+</script>
+
+</body>
+</html>

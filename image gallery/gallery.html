@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Image Gallery</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+  <h1>My Gallery</h1>
+  <div class="sub">Click images to view larger</div>
+
+  <div class="filter-bar">
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="nature">Nature</button>
+    <button class="filter-btn" data-filter="city">City</button>
+    <button class="filter-btn" data-filter="abstract">Abstract</button>
+    <button class="filter-btn" data-filter="animals">Animals</button>
+  </div>
+
+  <div class="gallery-grid" id="galleryGrid"></div>
+
+  <div class="nav-controls">
+    <button class="nav-btn" id="prevBtn">Previous</button>
+    <div class="page-indicator" id="pageIndicator">Page 1</div>
+    <button class="nav-btn" id="nextBtn">Next</button>
+  </div>
+</div>
+
+<div id="lightbox" class="lightbox">
+  <div class="close-lightbox" id="closeLightbox">&times;</div>
+  <img class="lightbox-img" id="lightboxImg" alt="">
+  <div class="lightbox-caption" id="lightboxCaption"></div>
+  <div class="lightbox-nav">
+    <button id="lbPrev">◀ Prev</button>
+    <button id="lbNext">Next ▶</button>
+  </div>
+</div>
+
+<!-- <script src="app.js"></script> -->
+<script>
+  const imagesData = [
+    { src: "https://picsum.photos/id/104/500/400", category: "nature", title: "Misty Mountains" },
+    { src: "https://picsum.photos/id/15/500/400", category: "nature", title: "Forest Path" },
+    { src: "https://picsum.photos/id/96/500/400", category: "nature", title: "Mountain Lake" },
+    { src: "https://picsum.photos/id/20/500/400", category: "abstract", title: "Soft Colors" },
+    { src: "https://picsum.photos/id/30/500/400", category: "abstract", title: "Coffee Art" },
+    { src: "https://picsum.photos/id/169/500/400", category: "city", title: "City Sunset" },
+    { src: "https://picsum.photos/id/91/500/400", category: "city", title: "Night Lights" },
+    { src: "https://picsum.photos/id/287/500/400", category: "city", title: "Urban Train" },
+    { src: "https://picsum.photos/id/237/500/400", category: "animals", title: "Cute Dog" },
+    { src: "https://picsum.photos/id/433/500/400", category: "animals", title: "Wild Fox" },
+    { src: "https://picsum.photos/id/48/500/400", category: "animals", title: "Sleepy Cat" },
+    { src: "https://picsum.photos/id/42/500/400", category: "nature", title: "Nature Piano" },
+    { src: "https://picsum.photos/id/39/500/400", category: "abstract", title: "Waves" },
+    { src: "https://picsum.photos/id/58/500/400", category: "city", title: "Old Street" }
+  ];
+
+  let currentFilter = "all";
+  let currentPage = 1;
+  let itemsPerPage = 8;
+  let filteredImages = [];
+  let currentLightboxIndex = 0;
+
+  const galleryGrid = document.getElementById("galleryGrid");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const pageIndicator = document.getElementById("pageIndicator");
+  const filterBtns = document.querySelectorAll(".filter-btn");
+  const lightbox = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightboxImg");
+  const lightboxCaption = document.getElementById("lightboxCaption");
+  const closeLightbox = document.getElementById("closeLightbox");
+  const lbPrev = document.getElementById("lbPrev");
+  const lbNext = document.getElementById("lbNext");
+
+  function getFilteredImages() {
+    if (currentFilter === "all") {
+      return [...imagesData];
+    } else {
+      return imagesData.filter(img => img.category === currentFilter);
+    }
+  }
+
+  function renderGallery() {
+    filteredImages = getFilteredImages();
+    
+    let start = (currentPage - 1) * itemsPerPage;
+    let end = start + itemsPerPage;
+    let pageImages = filteredImages.slice(start, end);
+    
+    if (pageImages.length === 0 && currentPage > 1) {
+      currentPage = Math.ceil(filteredImages.length / itemsPerPage);
+      if (currentPage < 1) currentPage = 1;
+      renderGallery();
+      return;
+    }
+    
+    let html = "";
+    for (let i = 0; i < pageImages.length; i++) {
+      let img = pageImages[i];
+      let globalIndex = start + i;
+      html += `
+        <div class="gallery-item" data-index="${globalIndex}">
+          <img src="${img.src}" alt="${img.title}">
+          <div class="item-category">${img.category} - ${img.title}</div>
+        </div>
+      `;
+    }
+    
+    galleryGrid.innerHTML = html;
+    
+    let totalPages = Math.ceil(filteredImages.length / itemsPerPage);
+    pageIndicator.innerText = `Page ${currentPage} of ${totalPages || 1}`;
+    
+    prevBtn.disabled = currentPage === 1;
+    nextBtn.disabled = currentPage === totalPages || totalPages === 0;
+    
+    document.querySelectorAll(".gallery-item").forEach(item => {
+      item.addEventListener("click", function() {
+        let index = parseInt(this.getAttribute("data-index"));
+        openLightbox(index);
+      });
+    });
+  }
+
+  function openLightbox(index) {
+    currentLightboxIndex = index;
+    let img = filteredImages[currentLightboxIndex];
+    if (img) {
+      lightboxImg.src = img.src;
+      lightboxCaption.innerText = `${img.title} (${currentLightboxIndex + 1}/${filteredImages.length})`;
+      lightbox.classList.add("active");
+      document.body.style.overflow = "hidden";
+    }
+  }
+
+  function closeLightboxFunc() {
+    lightbox.classList.remove("active");
+    document.body.style.overflow = "";
+  }
+
+  function prevLightbox() {
+    if (filteredImages.length === 0) return;
+    currentLightboxIndex--;
+    if (currentLightboxIndex < 0) {
+      currentLightboxIndex = filteredImages.length - 1;
+    }
+    let img = filteredImages[currentLightboxIndex];
+    lightboxImg.src = img.src;
+    lightboxCaption.innerText = `${img.title} (${currentLightboxIndex + 1}/${filteredImages.length})`;
+  }
+
+  function nextLightbox() {
+    if (filteredImages.length === 0) return;
+    currentLightboxIndex++;
+    if (currentLightboxIndex >= filteredImages.length) {
+      currentLightboxIndex = 0;
+    }
+    let img = filteredImages[currentLightboxIndex];
+    lightboxImg.src = img.src;
+    lightboxCaption.innerText = `${img.title} (${currentLightboxIndex + 1}/${filteredImages.length})`;
+  }
+
+  function prevPage() {
+    if (currentPage > 1) {
+      currentPage--;
+      renderGallery();
+    }
+  }
+
+  function nextPage() {
+    let totalPages = Math.ceil(filteredImages.length / itemsPerPage);
+    if (currentPage < totalPages) {
+      currentPage++;
+      renderGallery();
+    }
+  }
+
+  function setFilter(filter) {
+    currentFilter = filter;
+    currentPage = 1;
+    
+    filterBtns.forEach(btn => {
+      if (btn.getAttribute("data-filter") === filter) {
+        btn.classList.add("active");
+      } else {
+        btn.classList.remove("active");
+      }
+    });
+    
+    renderGallery();
+  }
+
+  filterBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      let filter = btn.getAttribute("data-filter");
+      setFilter(filter);
+    });
+  });
+
+  prevBtn.addEventListener("click", prevPage);
+  nextBtn.addEventListener("click", nextPage);
+  closeLightbox.addEventListener("click", closeLightboxFunc);
+  lbPrev.addEventListener("click", prevLightbox);
+  lbNext.addEventListener("click", nextLightbox);
+  
+  lightbox.addEventListener("click", function(e) {
+    if (e.target === lightbox) {
+      closeLightboxFunc();
+    }
+  });
+  
+  document.addEventListener("keydown", function(e) {
+    if (lightbox.classList.contains("active")) {
+      if (e.key === "Escape") closeLightboxFunc();
+      if (e.key === "ArrowLeft") prevLightbox();
+      if (e.key === "ArrowRight") nextLightbox();
+    }
+  });
+
+  renderGallery();
+</script>
+</body>
+</html>
